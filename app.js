@@ -24,14 +24,14 @@ const call = async (fn, body) => {
   if (!r.ok) throw Error(j?.message || 'Something went wrong. Try again.');
   return j;
 };
-const take = j => { S = { ...j, classes: j.classes || [], map: Object.fromEntries(j.days.map(d => [d.m + d.d, d])) }; sel ??= S.me; };
+const take = j => { S = { ...j, classes: j.classes || [], chat: !!j.posts, posts: j.posts || [], reacts: j.reacts || [], map: Object.fromEntries(j.days.map(d => [d.m + d.d, d])) }; sel ??= S.me; };
 const act = async (fn, body, msg) => {
-  if (busy) return; busy = true;
-  try { take(await call(fn, body)); if (dlg.open) dlg.close(); render(); toast(msg); }
+  if (busy) return; busy = true; let ok = false;
+  try { take(await call(fn, body)); ok = true; if (fn === 'strut_post') { if (body.p_target) { replying = ''; drafts.rep = ''; } else drafts.msg = ''; } if (dlg.open) dlg.close(); render(); if (msg) toast(msg); }
   catch (e) { toast(e.message); }
-  busy = false;
+  busy = false; return ok;
 };
-const refresh = async () => { if (!S || busy || dlg.open) return; try { take(await call('strut_state', {})); render(); } catch {} };
+const refresh = async () => { if (!S || busy || dlg.open || document.activeElement?.matches('input,textarea')) return; try { take(await call('strut_state', {})); render(); } catch {} };
 
 const D = { me: 'eryn', days: null };
 function demo(fn, b) {
@@ -39,23 +39,37 @@ function demo(fn, b) {
     D.days = []; let k = 7; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647;
     const miss = { eryn: { '2027-01-16': 'paid', '2027-02-09': 'pass', '2027-03-17': null }, jasmine: { '2027-01-03': 'pass', '2027-02-20': 'pass', '2027-03-07': 'paid' }, claire: { '2027-01-29': 'paid', '2027-02-14': 'paid', '2027-03-02': 'paid' } };
     for (const m in miss) for (let d = START; d < today(); d = add(d, 1)) { const x = d in miss[m]; D.days.push({ m, d, steps: x ? 4000 + Math.floor(rnd() * 5500) : 10010 + Math.floor(rnd() * 7000), source: 'health', ticked: false, settle: miss[m][d] ?? null }); }
-    [['eryn', 7384], ['jasmine', 11206], ['claire', 5120]].forEach(([m, steps]) => D.days.push({ m, d: today(), steps, source: 'health', ticked: false, settle: null }));
+    [['eryn', 7384], ['jasmine', 11206], ['claire', 5120]].forEach(([m, steps]) => D.days.push({ m, d: today(), steps, source: 'health', ticked: false, settle: null, at: new Date(2027, 2, 18, 18, 5).toISOString() }));
   }
   if (!D.classes) {
     D.classes = []; const skip = { eryn: [6], jasmine: [], claire: [3, 8] }, k = ['Yoga', 'Spin', 'Run', 'Pilates', 'Gym'];
     Object.keys(skip).forEach((m, i) => { for (let w = 0; w < 10; w++) if (!skip[m].includes(w)) D.classes.push({ m, d: add(W0, w * 7 + (w * 2 + i) % 6), kind: k[(w + i) % 5] }); });
     D.classes.push({ m: 'jasmine', d: '2027-03-16', kind: 'Spin' });
   }
+  if (!D.posts) {
+    const T = (d, h, m) => new Date(2027, 2, d, h, m).toISOString();
+    D.posts = [
+      { id: 1, m: 'jasmine', t: null, body: 'Did laps of the kitchen at 11.40pm to hit it. The dog is concerned.', at: T(16, 23, 48) },
+      { id: 2, m: 'claire', t: 'post:1', body: 'The dog did 9,000 of those', at: T(17, 7, 2) },
+      { id: 3, m: 'claire', t: null, body: 'Does walking to the fridge count if I do it with purpose?', at: T(18, 19, 15) },
+      { id: 4, m: 'jasmine', t: 'post:3', body: 'Only if you take the scenic route', at: T(18, 19, 21) },
+      { id: 5, m: 'jasmine', t: 'day:eryn:2027-03-17', body: 'We can all see you, you know', at: T(18, 9, 5) }];
+    D.reacts = [['jasmine', 'post:3', '😂'], ['claire', 'post:1', '😂'], ['claire', 'day:eryn:2027-03-17', '🐌'], ['jasmine', 'day:eryn:2027-03-17', '🤥']].map(([m, t, e]) => ({ m, t, e, at: T(18, 19, 30) }));
+  }
+  if (fn === 'strut_post') D.posts.push({ id: D.posts.length + 100, m: D.me, t: b.p_target, body: b.p_body, at: now().toISOString() });
+  if (fn === 'strut_unpost') { const k = 'post:' + b.p_id; D.posts = D.posts.filter(p => p.id !== b.p_id && p.t !== k); }
+  if (fn === 'strut_react') { const h = D.reacts.findIndex(x => x.m === D.me && x.t === b.p_target && x.e === b.p_emoji); h < 0 ? D.reacts.push({ m: D.me, t: b.p_target, e: b.p_emoji, at: now().toISOString() }) : D.reacts.splice(h, 1); }
   if (fn === 'strut_class') { D.classes = D.classes.filter(c => !(c.m === D.me && c.d === b.p_day && c.kind === b.p_kind)); if (b.p_on) D.classes.push({ m: D.me, d: b.p_day, kind: b.p_kind }); b = {}; }
   let r = b.p_day && D.days.find(x => x.m === D.me && x.d === b.p_day);
   if (b.p_day && !r) D.days.push(r = { m: D.me, d: b.p_day, steps: null, source: 'hand', ticked: false, settle: null });
   if (fn === 'strut_log') { if (b.p_steps !== r.steps) r.source = 'hand'; r.steps = b.p_steps; r.ticked = b.p_ticked; if (r.ticked || r.steps >= GOAL) r.settle = null; }
   if (fn === 'strut_settle') { if (b.p_how === 'pass' && D.days.filter(x => x.m === D.me && x.settle === 'pass' && x !== r).length >= CARDS) throw Error('You’ve used all three of mum’s notes. It’s £5 in the pot.'); r.settle = b.p_how; if (b.p_how) r.ticked = false; }
   if (fn === 'strut_pot_link') D.link = b.p_link;
-  return { me: D.me, potLink: D.link || null, members: [['eryn', 'Eryn'], ['jasmine', 'Jasmine'], ['claire', 'Claire']].map(([id, name]) => ({ id, name, synced: null })), days: structuredClone(D.days), classes: structuredClone(D.classes) };
+  return { me: D.me, potLink: D.link || null, members: [['eryn', 'Eryn'], ['jasmine', 'Jasmine'], ['claire', 'Claire']].map(([id, name]) => ({ id, name, synced: null })), days: structuredClone(D.days), classes: structuredClone(D.classes), posts: structuredClone(D.posts), reacts: structuredClone(D.reacts) };
 }
 
 /* Rules */
+const now = () => DEMO ? new Date(2027, 2, 18, 20, 40) : new Date();
 const rec = (m, d) => S.map[m + d];
 const status = (m, d) => {
   const r = rec(m, d), t = today();
@@ -100,7 +114,7 @@ const views = {
       ${st === 'today' || (pre && st !== 'hit') ? `<button class="main go" data-hit="${t}">I did my 10,000</button>` : ''}
       ${DEMO ? '<button class="soft" data-demo-sync>Sync Apple Health</button>' : '<a class="btn" href="shortcuts://run-shortcut?name=10K%20Sync">Sync Apple Health</a>'}</div></section>
       ${u.owe.length ? `<section id="owe"><h2>${u.owe.length === 1 ? 'One day' : u.owe.length + ' days'} to sort</h2>${u.owe.slice(0, 4).map(d => sortCard(d, u)).join('')}${u.owe.length > 4 ? '<p>Sort these and the older ones will appear.</p>' : ''}</section>` : ''}
-      ${classCard(t)}
+      ${classCard(t)}${banterCard()}
       <section><h2>${pre ? 'Ready to walk?' : u.streak > 1 ? `${u.streak} days in a row` : 'This year so far'}</h2>
       ${pre ? `<p>10,000 steps, every day of 2027. Miss one and it’s £${FEE} in the pot, or use one of your ${CARDS} “${NOTE}” cards.</p>` : `<div class="stats"><div><b>${u.hit}</b><span>days done</span></div><div><b>${u.streak}</b><span>day streak</span></div><div><b>£${u.paid * FEE}</b><span>you’ve paid</span></div><div><b>${CARDS - u.pass}</b><span>mum’s notes left</span></div></div>`}</section>`;
   },
@@ -149,6 +163,52 @@ const views = {
 };
 const sortCard = (d, u) => { const r = rec(S.me, d); return `<div class="sort"><h3>${nice(d)}</h3><p>${r?.steps != null ? n(r.steps) + ' steps' : 'No steps recorded'}</p><div class="row"><button data-hit="${d}">I did hit it</button><button class="main" data-settle="paid" data-d="${d}">I’ve added £${FEE}</button>${u.pass < CARDS ? `<button data-settle="pass" data-d="${d}">${NOTE} (${CARDS - u.pass} left)</button>` : ''}</div></div>`; };
 
+/* Banter: messages, plus call-outs written from the step and class records */
+const EMOJI = ['😂', '👏', '💅', '🐌', '🤥', '🔥'];
+const LINES = ['Get off the sofa', 'My nan walks faster', 'Proud of you. Disgusting.', 'That’s a fiver', 'Screenshot or it didn’t happen', 'Your mum denies writing that note', 'Who’s coming for a walk?', 'Carry me'];
+const SAY = {
+  open: ['missed 10,000 and is saying nothing.', 'missed 10,000. Awkward silence.', 'did not walk. We noticed.'],
+  paid: ['put £5 in the pot. The sofa was worth it.', 'paid the £5 lazy tax.', 'is £5 lighter and no fitter.'],
+  pass: ['handed in a note from mum. Handwriting looks familiar.', 'has a note from mum. We have questions.', 'got a note from mum. At this age.'],
+  hit: ['is done for today. Smug.', 'has hit 10,000. Someone get the medal.', 'did the 10,000. No fiver from this one.'],
+  class: ['turned up for', 'survived', 'voluntarily went to']
+};
+const joke = (k, id) => SAY[k][[...id].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % SAY[k].length];
+const feed = () => {
+  const t = today(), from = add(t, -21), out = S.posts.filter(p => !p.t).map(p => ({ id: 'post:' + p.id, pid: p.id, m: p.m, at: new Date(p.at), body: p.body }));
+  const top = d => { const [y, m, k] = d.split('-').map(Number); return new Date(y, m - 1, k, 21); };
+  for (const { id: m } of S.members) {
+    let run = 0;
+    for (const d of today() < START ? [t] : range()) {
+      const s = status(m, d), id = `day:${m}:${d}`, x = rec(m, d); run = s === 'hit' ? run + 1 : 0;
+      if (d < from) continue;
+      if (s === 'open') out.push({ id, m, d, at: at(add(d, 1)), auto: joke(s, id) });
+      else if (s === 'paid' || s === 'pass' || (s === 'hit' && d === t)) out.push({ id, m, d, at: x?.at ? new Date(x.at) : new Date(Math.min(top(d), now())), auto: joke(s, id) });
+      if ([7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365].includes(run)) out.push({ id: `streak:${m}:${d}`, m, d, at: new Date(Math.min(top(d), now())), auto: `has done ${run} days in a row. Insufferable.` });
+    }
+  }
+  for (const c of S.classes) if (c.d >= from) { const id = `class:${c.m}:${c.d}:${c.kind}`; out.push({ id, m: c.m, d: c.d, at: c.at ? new Date(c.at) : new Date(Math.min(top(c.d), now())), auto: `${joke('class', id)} ${c.kind}.` }); }
+  return out.sort((a, b) => b.at - a.at).slice(0, 50);
+};
+const ago = d => { const m = Math.max(0, Math.round((now() - d) / 6e4)), k = gap(iso(d), iso(now())); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : k === 0 ? `${Math.round(m / 60)} hr ago` : k === 1 ? 'yesterday' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+let replying = '', seen = 0; const drafts = {};
+try { seen = +localStorage.getItem('banter-seen') || 0; } catch {}
+const unread = () => [...S.posts, ...S.reacts].filter(p => p.m !== S.me && +new Date(p.at) > seen).length;
+const item = f => {
+  const rs = S.reacts.filter(x => x.t === f.id), cs = S.posts.filter(p => p.t === f.id), who = m => m === S.me ? 'You' : name(m);
+  return `<article class="msg ${f.auto ? 'auto' : ''}"><div class="from">${pic(f.m)}<div><p>${f.auto ? `<b>${name(f.m)}</b> ${esc(f.auto)}` : `<b>${name(f.m)}</b><br>${esc(f.body)}`}</p><small>${f.d && f.d !== today() ? `For ${short(f.d)}` : ago(f.at)}</small></div>${f.pid && f.m === S.me ? `<button class="x" data-unpost="${f.pid}">Delete</button>` : ''}</div>
+    <div class="reacts">${EMOJI.map(e => { const w = rs.filter(x => x.e === e); return `<button data-react="${e}" data-t="${esc(f.id)}" aria-pressed="${w.some(x => x.m === S.me)}" aria-label="${e} ${w.length ? w.map(x => who(x.m)).join(', ') : 'nobody yet'}">${e}${w.length ? `<b>${w.length}</b>` : ''}</button>`; }).join('')}</div>
+    ${rs.length ? `<p class="whor">${EMOJI.filter(e => rs.some(x => x.e === e)).map(e => `${e} ${rs.filter(x => x.e === e).map(x => who(x.m)).join(', ')}`).join('  ')}</p>` : ''}
+    ${cs.map(c => `<div class="from reply">${pic(c.m)}<div><p><b>${name(c.m)}</b> ${esc(c.body)}</p><small>${ago(new Date(c.at))}</small></div>${c.m === S.me ? `<button class="x" data-unpost="${c.id}">Delete</button>` : ''}</div>`).join('')}
+    ${replying === f.id ? `<form class="say" data-say="${esc(f.id)}"><label for="rep">Your reply</label><input id="rep" maxlength="280" autocomplete="off" value="${esc(drafts.rep)}"><button class="main">Reply</button></form>` : `<button class="plain" data-reply="${esc(f.id)}">Reply</button>`}</article>`;
+};
+views.banter = () => {
+  const f = feed();
+  return `<section><h1>Banter<span>Say it to their face</span></h1><form class="tile say" data-say=""><label for="msg">Got something to say?</label><textarea id="msg" maxlength="280" rows="2" placeholder="Be nice. Or don’t.">${esc(drafts.msg)}</textarea>
+    <div class="lines">${LINES.map(l => `<button type="button" data-line="${esc(l)}">${esc(l)}</button>`).join('')}</div><button class="main wide">Post it</button></form></section>
+    <section>${f.length ? f.map(item).join('') : '<h2>Suspiciously quiet</h2><p>Post the first message, or wait for someone to miss a day.</p>'}</section>`;
+};
+const banterCard = () => { const p = S.chat && feed()[0]; return p ? `<section><h2>Latest banter</h2><div class="tile"><div class="from">${pic(p.m)}<div><p><b>${name(p.m)}</b>${p.auto ? ' ' + esc(p.auto) : '<br>' + esc(p.body)}</p></div></div><button class="wide" data-go="banter" style="margin-top:12px">Open Banter</button></div></section>` : ''; };
 const classCard = t => {
   const w = monday(t), cs = did(S.me, w);
   return `<section><h2>This week’s class</h2><p>${w < W0 ? 'One class a week. The first full week starts Monday 4 January.' : `One class, any kind, by Sunday ${at(add(w, 6)).getDate()} ${MONTHS[at(add(w, 6)).getMonth()]}`}</p>
@@ -166,9 +226,11 @@ const welcome = err => {
 };
 const render = () => {
   const t = today(), y = scrollY;
-  const o = sums(S.me).open, T = $('#tabs'), days = gap(t, START); T.hidden = false;
+  if (tab === 'banter') { const all = [...S.posts, ...S.reacts].map(p => +new Date(p.at)); if (all.length) { seen = Math.max(seen, ...all); try { localStorage.setItem('banter-seen', seen); } catch {} } }
+  const fresh = unread(), o = sums(S.me).open, T = $('#tabs'), days = gap(t, START); T.hidden = false;
   $('#top').innerHTML = `<button class="round" data-go="you" aria-label="You">${pic(S.me)}</button><div><b>10K or pay</b><span>${t < START ? `${days} ${days === 1 ? 'day' : 'days'} to go` : t > END ? '2027: done' : `Day ${gap(START, t) + 1} of 365`}</span></div><button class="round" data-bell aria-label="${o} ${o === 1 ? 'day' : 'days'} to sort">${ico('bell')}${o ? `<em>${o}</em>` : ''}</button>`;
-  T.innerHTML = [['today', 'Today'], ['year', 'Year'], ['pot', 'Pot'], ['you', 'You']].map(([k, l]) => `<button data-go="${k}" ${k === tab ? 'aria-current="page"' : ''}>${ico(k)}${l}</button>`).join('');
+  T.innerHTML = [['today', 'Today'], ['year', 'Year'], ['pot', 'Pot'], ...(S.chat ? [['banter', 'Banter']] : []), ['you', 'You']].map(([k, l]) => `<button data-go="${k}" ${k === tab ? 'aria-current="page"' : ''}>${ico(k)}${l}${k === 'banter' && fresh ? `<em>${fresh > 9 ? '9+' : fresh}<i class="sr"> new</i></em>` : ''}</button>`).join('');
+  T.style.setProperty('--n', S.chat ? 5 : 4);
   app.innerHTML = (DEMO ? `<div class="note">Preview: made-up numbers, nothing is saved</div>` : '') + views[tab]();
   scrollTo(0, y);
 };
@@ -197,6 +259,10 @@ document.addEventListener('click', async e => {
   else if (x.class) { if (dlg.open) dlg.close(); classBox(x.class); }
   else if (x.drop) act('strut_class', { p_day: x.d, p_kind: x.drop, p_on: false }, 'Class removed');
   else if (x.hit) act('strut_log', { p_day: x.hit, p_steps: rec(S.me, x.hit)?.steps ?? null, p_ticked: true }, 'Ticked off. Well done!');
+  else if (x.react) act('strut_react', { p_target: x.t, p_emoji: x.react });
+  else if (x.reply) { replying = x.reply; drafts.rep = ''; render(); $('#rep').focus(); }
+  else if (x.unpost) { if (b.dataset.sure) act('strut_unpost', { p_id: +x.unpost }, 'Deleted'); else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
+  else if (x.line) { drafts.msg = x.line; $('#msg').value = x.line; }
   else if (x.untick) act('strut_log', { p_day: x.untick, p_steps: rec(S.me, x.untick)?.steps ?? null, p_ticked: false }, 'Unticked');
   else if ('settle' in x) act('strut_settle', { p_day: x.d, p_how: x.settle || null }, x.settle === 'paid' ? '£5 marked as paid' : x.settle ? 'Mum’s note handed in' : 'Undone');
   else if ('close' in x) dlg.close();
@@ -206,12 +272,14 @@ document.addEventListener('click', async e => {
   else if (x.as) { D.me = sel = x.as; take(demo('strut_state', {})); render(); }
   else if ('out' in x) { store.set(''); S = sel = null; tab = 'today'; welcome(); }
 });
+document.addEventListener('input', e => { if (['msg', 'rep'].includes(e.target.id)) drafts[e.target.id] = e.target.value; });
 document.addEventListener('change', e => { if (e.target.name === 'kind') $('#otherbox').hidden = e.target.value !== 'Other'; });
 document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target;
   if (f.id === 'login') { const b = f.querySelector('button'); b.disabled = true; store.set($('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, '')); await start(); }
   else if (f.id === 'classf') { const k = f.elements.kind.value, v = k === 'Other' ? $('#other').value.trim() : k; if (!v) return toast('What was the class?'); act('strut_class', { p_day: $('#cd').value, p_kind: v, p_on: true }, `${v} saved`); }
   else if (f.id === 'linkf') act('strut_pot_link', { p_link: $('#pl').value.trim() }, 'Saved');
+  else if ('say' in f.dataset) { const v = f.querySelector('input,textarea').value.trim(); if (!v) return toast('Cat got your tongue?'); act('strut_post', { p_body: v, p_target: f.dataset.say || null }, 'Posted'); }
   else if (f.dataset.steps) { const v = $('#st').value.replace(/[,\s]/g, ''), d = f.dataset.steps; if (v && !/^\d{1,6}$/.test(v)) return toast('Use numbers only'); act('strut_log', { p_day: d, p_steps: v ? +v : null, p_ticked: false }, 'Steps saved'); }
 });
 const start = async () => {
