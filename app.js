@@ -65,7 +65,7 @@ function demo(fn, b) {
   if (fn === 'strut_log') { if (b.p_steps !== r.steps) r.source = 'hand'; r.steps = b.p_steps; r.ticked = b.p_ticked; if (r.ticked || r.steps >= GOAL) r.settle = null; }
   if (fn === 'strut_settle') { if (b.p_how === 'pass' && D.days.filter(x => x.m === D.me && x.settle === 'pass' && x !== r).length >= CARDS) throw Error('You’ve used all three of mum’s notes. It’s £5 in the pot.'); r.settle = b.p_how; if (b.p_how) r.ticked = false; }
   if (fn === 'strut_pot_link') D.link = b.p_link;
-  return { me: D.me, potLink: D.link || null, members: [['eryn', 'Eryn'], ['jasmine', 'Jasmine'], ['claire', 'Claire']].map(([id, name]) => ({ id, name, synced: null })), days: structuredClone(D.days), classes: structuredClone(D.classes), posts: structuredClone(D.posts), reacts: structuredClone(D.reacts) };
+  return { me: D.me, potLink: D.link || null, members: [['eryn', 'Eryn'], ['jasmine', 'Jasmine'], ['claire', 'Claire']].map(([id, name]) => ({ id, name, synced: id === 'jasmine' ? new Date(2027, 2, 18, 18, 5).toISOString() : null })), days: structuredClone(D.days), classes: structuredClone(D.classes), posts: structuredClone(D.posts), reacts: structuredClone(D.reacts) };
 }
 
 /* Rules */
@@ -104,15 +104,15 @@ const ring = m => {
 };
 const views = {
   today() {
-    const t = today(), me = S.me, r = rec(me, t), st = status(me, t), pre = t < START, u = sums(me), s = r?.steps;
+    const t = today(), me = S.me, r = rec(me, t), st = status(me, t), pre = t < START, u = sums(me), s = r?.steps, my = S.members.find(x => x.id === me), linked = my.synced && now() - new Date(my.synced) < 3 * 864e5;
     const [a, b] = st === 'hit' ? ['Gorgeous work', '10,000 done'] : st === 'paid' ? ['Missed today', '£5 in the pot'] : st === 'pass' ? ['Feet up', 'Mum wrote a note'] : pre ? ['Practice day', 'We start on 1 January'] : s ? ['Keep going', `${n(GOAL - s)} steps to go`] : ['Ready to walk?', '10,000 steps to go'];
     const line = m => { const x = rec(m, t), y = status(m, t); return y === 'hit' ? `${x.steps >= GOAL ? n(x.steps) : 'Done'} ✓` : { paid: '£5 paid', pass: 'Mum’s note' }[y] || (x?.steps != null ? n(x.steps) : 'Not yet'); };
     return `<section><h1>${a}<span>${b}</span></h1>
       <div class="pals">${S.members.map(x => pal(x.id, line(x.id), status(x.id, t) === 'hit' ? 'got' : '', `data-go="year" data-m="${esc(x.id)}" aria-label="${name(x.id)}: ${line(x.id)}. Open calendar"`)).join('')}</div></section>
       <section><div class="feature">${stage('10K', ring(me))}<button class="round" data-day="${t}" aria-label="Change today">${ico('edit')}</button>
-      <div class="num big">${s != null ? n(s) : st === 'hit' ? '10,000' : '0'}</div><p>${st === 'hit' ? r.source === 'health' && !r.ticked ? 'Straight from Apple Health' : 'Ticked off by hand' : 'your steps today'}</p>
-      ${st === 'today' || (pre && st !== 'hit') ? `<button class="main go" data-hit="${t}">I did my 10,000</button>` : ''}
-      ${DEMO ? '<button class="soft" data-demo-sync>Sync Apple Health</button>' : '<a class="btn" href="shortcuts://run-shortcut?name=10K%20Sync">Sync Apple Health</a>'}</div></section>
+      <div class="num big">${s != null ? n(s) : st === 'hit' ? '10,000' : '0'}</div><p>${st === 'hit' ? r.source === 'health' && !r.ticked ? 'Straight from Apple Health' : s == null ? 'Marked done. Add your real steps' : 'Typed in by hand' : 'your steps today'}</p>
+      ${linked ? '' : `<form class="mine" data-steps="${t}"><label for="mysteps">${s != null ? 'Walked more? Update your steps' : 'How many steps did you do today?'}</label><input id="mysteps" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="10,000" value="${s ?? ''}"><button class="main go">${s != null ? 'Update my steps' : 'Save my steps'}</button></form>`}
+      ${!my.synced ? '<button class="soft" data-go="you">Connect Apple Health instead</button>' : DEMO ? `<button class="${linked ? 'main go' : 'soft'}" data-demo-sync>Sync Apple Health</button>` : `<a class="btn ${linked ? 'main go' : ''}" href="shortcuts://run-shortcut?name=10K%20Sync">Sync Apple Health</a>`}</div></section>
       ${u.owe.length ? `<section id="owe"><h2>${u.owe.length === 1 ? 'One day' : u.owe.length + ' days'} to sort</h2>${u.owe.slice(0, 4).map(d => sortCard(d, u)).join('')}${u.owe.length > 4 ? '<p>Sort these and the older ones will appear.</p>' : ''}</section>` : ''}
       ${classCard(t)}${banterCard()}
       <section><h2>${pre ? 'Ready to walk?' : u.streak > 1 ? `${u.streak} days in a row` : 'This year so far'}</h2>
@@ -155,13 +155,13 @@ const views = {
       <li>Under <b>Request Body</b> choose <b>JSON</b> and add three <b>Text</b> fields:${c('First key', 'p_code')}${c('Its text', DEMO ? 'Your private code' : store.get())}${c('Second key', 'p_steps')}Its text: the <b>Statistics</b> result.${c('Third key', 'p_date')}Its text: <b>Current Date</b>, with its format set to <b>ISO 8601</b>.</li>
       <li>Press play and tap <b>Allow</b> for Health and for the website. Your steps should appear on the Today tab. Check they match the Health app. If they’re too high because you wear an Apple Watch, add a filter in step 2: <b>Source</b> is your watch.</li>
       <li>In <b>Automation</b>, tap <b>+</b>, choose <b>App</b>, pick one you open all the time (WhatsApp, say), <b>Is Opened</b>, <b>Run Immediately</b>, then <b>10K Sync</b>. Now it updates itself every time you open that app.</li></ol>
-      <p>Your phone has to be unlocked, because Apple keeps Health data sealed when it’s locked. If a late-night walk is missed, tick the day off by hand.</p></section>
+      <p>Your phone has to be unlocked, because Apple keeps Health data sealed when it’s locked. If a late-night walk is missed, tap the pencil on the Today tab and type your steps in.</p></section>
       <section><h2>Put it on your Home Screen</h2><p>In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Open it from there and enter your code once.</p></section>
       <section><h2>The rules</h2><p>10,000 steps, every day, 1 January to 31 December 2027. Miss a day and add £${FEE} to the pot, or use one of your ${CARDS} “${NOTE}” cards. When they’re gone, they’re gone.</p><p>Plus one exercise class a week, any kind, Monday to Sunday.</p>
       ${DEMO ? '' : '<button class="plain" data-out>Sign out on this phone</button>'}</section>`;
   }
 };
-const sortCard = (d, u) => { const r = rec(S.me, d); return `<div class="sort"><h3>${nice(d)}</h3><p>${r?.steps != null ? n(r.steps) + ' steps' : 'No steps recorded'}</p><div class="row"><button data-hit="${d}">I did hit it</button><button class="main" data-settle="paid" data-d="${d}">I’ve added £${FEE}</button>${u.pass < CARDS ? `<button data-settle="pass" data-d="${d}">${NOTE} (${CARDS - u.pass} left)</button>` : ''}</div></div>`; };
+const sortCard = (d, u) => { const r = rec(S.me, d); return `<div class="sort"><h3>${nice(d)}</h3><p>${r?.steps != null ? n(r.steps) + ' steps' : 'No steps recorded'}</p><div class="row"><button data-day="${d}">Enter my steps</button><button class="main" data-settle="paid" data-d="${d}">I’ve added £${FEE}</button>${u.pass < CARDS ? `<button data-settle="pass" data-d="${d}">${NOTE} (${CARDS - u.pass} left)</button>` : ''}</div></div>`; };
 
 /* Banter: messages, plus call-outs written from the step and class records */
 const EMOJI = ['😂', '👏', '💅', '🐌', '🤥', '🔥'];
@@ -241,11 +241,10 @@ const render = () => {
 };
 const dayBox = d => {
   const mine = sel === S.me || tab === 'today', m = tab === 'today' ? S.me : sel, r = rec(m, d), s = status(m, d), u = sums(m);
-  const say = { hit: r?.ticked && !(r.steps >= GOAL) ? 'Ticked off by hand' : 'Done', paid: `£${FEE} added to the pot`, pass: NOTE, open: 'Still to sort', today: 'Still time', future: 'Not here yet' }[s];
+  const say = { hit: r?.ticked && !(r.steps >= GOAL) ? 'Marked done, no step count' : 'Done', paid: `£${FEE} added to the pot`, pass: NOTE, open: 'Still to sort', today: 'Still time', future: 'Not here yet' }[s];
   const can = mine && d <= today() && (d >= START || d === today()), play = can && d >= START;
   dlg.innerHTML = `<h2>${nice(d)}</h2><p><b>${name(m)}: ${say}</b>${r?.steps != null ? `<br>${n(r.steps)} steps, ${r.source === 'health' ? 'from Apple Health' : 'typed in'}` : ''}</p>
-    ${can ? `${s !== 'hit' ? `<button class="main wide" data-hit="${d}">I did my 10,000</button>` : r?.ticked ? `<button class="wide" data-untick="${d}">Untick this day</button>` : ''}
-    <form data-steps="${d}"><label for="st">Or type your steps</label><input id="st" inputmode="numeric" maxlength="7" value="${r?.steps ?? ''}"><button>Save steps</button></form>
+    ${can ? `<form data-steps="${d}"><label for="st">${d === today() ? 'Your steps today' : 'Your steps that day'}</label><input id="st" inputmode="numeric" maxlength="7" value="${r?.steps ?? ''}"><button class="main">Save steps</button></form>
     ${play && s !== 'hit' ? (r?.settle ? `<button class="wide" data-settle="" data-d="${d}">Undo ${r.settle === 'paid' ? `the £${FEE}` : 'mum’s note'}</button>` : `<button class="wide" data-settle="paid" data-d="${d}">Missed it: I’ve added £${FEE}</button>${u.pass < CARDS ? `<button class="wide" data-settle="pass" data-d="${d}">${NOTE} (${CARDS - u.pass} left)</button>` : ''}`) : ''}` : ''}
     ${can ? mineList(S.classes.filter(c => c.m === m && c.d === d)) + `<button class="wide" data-class="${d}">Add a class</button>` : S.classes.filter(c => c.m === m && c.d === d).map(c => `<p><b>Class: ${esc(c.kind)}</b></p>`).join('')}
     <button class="plain" data-close>Close</button>`;
@@ -263,13 +262,11 @@ document.addEventListener('click', async e => {
   else if (x.day) dayBox(x.day);
   else if (x.class) { if (dlg.open) dlg.close(); classBox(x.class); }
   else if (x.drop) act('strut_class', { p_day: x.d, p_kind: x.drop, p_on: false }, 'Class removed');
-  else if (x.hit) act('strut_log', { p_day: x.hit, p_steps: rec(S.me, x.hit)?.steps ?? null, p_ticked: true }, 'Ticked off. Well done!');
   else if (x.react) act('strut_react', { p_target: x.t, p_emoji: x.react });
   else if (x.reply) { replying = x.reply; drafts.rep = ''; render(); $('#rep').focus(); }
   else if (x.unpost) { if (b.dataset.sure) act('strut_unpost', { p_id: +x.unpost }, 'Deleted'); else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
   else if (x.tag) { const i = $('#' + x.f), v = i.value; i.value = (v && !/\s$/.test(v) ? v + ' ' : v) + '@' + x.tag + ' '; drafts[x.f] = i.value; i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   else if (x.line) { const tags = $('#msg').value.match(/^(\s*@[a-z]+)+/i); $('#msg').value = drafts.msg = (tags ? tags[0].trim() + ' ' : '') + x.line; }
-  else if (x.untick) act('strut_log', { p_day: x.untick, p_steps: rec(S.me, x.untick)?.steps ?? null, p_ticked: false }, 'Unticked');
   else if ('settle' in x) act('strut_settle', { p_day: x.d, p_how: x.settle || null }, x.settle === 'paid' ? '£5 marked as paid' : x.settle ? 'Mum’s note handed in' : 'Undone');
   else if ('close' in x) dlg.close();
   else if (x.copy) { try { await navigator.clipboard.writeText(x.copy); toast('Copied'); } catch { toast('Press and hold the text to copy it'); } }
@@ -286,7 +283,12 @@ document.addEventListener('submit', async e => {
   else if (f.id === 'classf') { const k = f.elements.kind.value, v = k === 'Other' ? $('#other').value.trim() : k; if (!v) return toast('What was the class?'); act('strut_class', { p_day: $('#cd').value, p_kind: v, p_on: true }, `${v} saved`); }
   else if (f.id === 'linkf') act('strut_pot_link', { p_link: $('#pl').value.trim() }, 'Saved');
   else if ('say' in f.dataset) { const v = f.querySelector('input,textarea').value.trim(); if (!v) return toast('Cat got your tongue?'); if (v.length > 280) return toast('Bit long. Keep it under 280 characters.'); act('strut_post', { p_body: v, p_target: f.dataset.say || null }, 'Posted'); }
-  else if (f.dataset.steps) { const v = $('#st').value.replace(/[,\s]/g, ''), d = f.dataset.steps; if (v && !/^\d{1,6}$/.test(v)) return toast('Use numbers only'); act('strut_log', { p_day: d, p_steps: v ? +v : null, p_ticked: false }, 'Steps saved'); }
+  else if (f.dataset.steps) {
+    const v = f.querySelector('input').value.replace(/[,\s]/g, ''), d = f.dataset.steps;
+    if (!v) return toast('Type your steps first');
+    if (!/^\d{1,6}$/.test(v) || +v > 200000) return toast('That doesn’t look like a step count');
+    act('strut_log', { p_day: d, p_steps: +v, p_ticked: false }, +v >= GOAL ? `${n(v)} steps. Done!` : `Saved. ${n(GOAL - v)} short of 10,000.`);
+  }
 });
 const start = async () => {
   if (!DEMO && !store.get()) return welcome();

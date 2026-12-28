@@ -46,6 +46,7 @@ section{max-width:480px;margin:auto;padding:22px 18px 4px}section>*+*{margin-top
 .face circle+circle{fill:none;stroke:var(--hot);stroke-linecap:round;transition:stroke-dashoffset .8s}
 .big{font-size:54px;margin:8px 0 0}.feature p{color:var(--mid);font-weight:600;margin-bottom:14px}
 .feature .btn,.feature .soft{width:100%;margin-top:8px}
+.mine>*+*{margin-top:10px}.mine label{margin:0}.mine input{font-size:24px;font-weight:700;min-height:58px}
 /* Figures in white circles */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stats.three{grid-template-columns:repeat(3,1fr)}
 .stats div{background:var(--soft);border-radius:var(--r);padding:10px 4px 12px;display:grid;justify-items:center;align-content:start;gap:6px}
