@@ -149,7 +149,7 @@ const views = {
       ${DEMO ? `<p>In the preview, you can see it as any of you:</p><div class="row">${S.members.map(x => `<button data-as="${esc(x.id)}" class="${x.id === S.me ? 'main' : ''}">${name(x.id)}</button>`).join('')}</div>` : `<p>${me.synced ? `Apple Health last synced ${esc(new Date(me.synced).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }))}` : 'Apple Health isn’t connected yet.'}</p>`}</section>
       <section id="health"><h2>Connect Apple Health</h2>${SHORTCUT ? `<p>Two quick bits, about two minutes.</p>
       <ol class="steps">
-      <li><b>Get the shortcut.</b> Copy your code, tap the button, then <b>Add Shortcut</b> and paste the code when it asks.${c('Your code', DEMO ? 'Your private code' : store.get())}<a class="btn main wide" style="margin-top:8px" href="${esc(SHORTCUT)}" target="_blank" rel="noopener">Add the shortcut</a></li>
+      <li><b>Get the shortcut.</b> Copy your code, tap the button, then <b>Add Shortcut</b>. Open it and paste your code over <b>PASTE YOUR CODE HERE</b>.${c('Your code', DEMO ? 'Your private code' : store.get())}<a class="btn main wide" style="margin-top:8px" href="${esc(SHORTCUT)}" target="_blank" rel="noopener">Add the shortcut</a></li>
       <li><b>Try it.</b> Come back here, tap this and say <b>Allow</b> to everything it asks.<a class="btn wide" style="margin-top:8px" href="shortcuts://run-shortcut?name=10K%20Sync">Sync my steps now</a></li>
       ${auto}</ol>` : `<p>One of you builds this once and shares it, so the others can add it in one tap.</p>
       <ol class="steps">
