@@ -1,6 +1,6 @@
 # 10K or pay
 
-Three friends, 10,000 steps, every day of 2027.
+Four friends, 10,000 steps, every day of 2027.
 
 1. **Database:** in a new Supabase project, open SQL Editor, paste all of `supabase/schema.sql` and click Run. The table at the bottom shows each person's private code. Send each code only to its owner. Then run `supabase/banter.sql` the same way to add the Banter tab.
 2. **Keys:** put the Project URL and publishable key in `config.js`. Never use the secret or service_role key.

@@ -33,7 +33,7 @@ alter table strut.days enable row level security;
 alter table strut.settings enable row level security;
 
 insert into strut.members (id, name, sort) values
-  ('eryn','Eryn',1), ('jasmine','Jasmine',2), ('claire','Claire',3)
+  ('eryn','Eryn',1), ('jasmine','Jasmine',2), ('claire','Claire',3), ('becks','Becks',4)
 on conflict (id) do nothing;
 insert into strut.settings (id) values (1) on conflict do nothing;
 

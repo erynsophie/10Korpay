@@ -37,12 +37,12 @@ const D = { me: 'eryn', days: null };
 function demo(fn, b) {
   if (!D.days) {
     D.days = []; let k = 7; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647;
-    const miss = { eryn: { '2027-01-16': 'paid', '2027-02-09': 'pass', '2027-03-17': null }, jasmine: { '2027-01-03': 'pass', '2027-02-20': 'pass', '2027-03-07': 'paid' }, claire: { '2027-01-29': 'paid', '2027-02-14': 'paid', '2027-03-02': 'paid' } };
+    const miss = { eryn: { '2027-01-16': 'paid', '2027-02-09': 'pass', '2027-03-17': null }, jasmine: { '2027-01-03': 'pass', '2027-02-20': 'pass', '2027-03-07': 'paid' }, becks: { '2027-01-22': 'pass' }, claire: { '2027-01-29': 'paid', '2027-02-14': 'paid', '2027-03-02': 'paid' } };
     for (const m in miss) for (let d = START; d < today(); d = add(d, 1)) { const x = d in miss[m]; D.days.push({ m, d, steps: x ? 4000 + Math.floor(rnd() * 5500) : 10010 + Math.floor(rnd() * 7000), source: 'health', ticked: false, settle: miss[m][d] ?? null }); }
-    [['eryn', 7384], ['jasmine', 11206], ['claire', 5120]].forEach(([m, steps]) => D.days.push({ m, d: today(), steps, source: 'health', ticked: false, settle: null, at: new Date(2027, 2, 18, 18, 5).toISOString() }));
+    [['eryn', 7384], ['jasmine', 11206], ['claire', 5120], ['becks', 9240]].forEach(([m, steps]) => D.days.push({ m, d: today(), steps, source: 'health', ticked: false, settle: null, at: new Date(2027, 2, 18, 18, 5).toISOString() }));
   }
   if (!D.classes) {
-    D.classes = []; const skip = { eryn: [6], jasmine: [], claire: [3, 8] }, k = ['Yoga', 'Spin', 'Run', 'Pilates', 'Gym'];
+    D.classes = []; const skip = { eryn: [6], jasmine: [], claire: [3, 8], becks: [1] }, k = ['Yoga', 'Spin', 'Run', 'Pilates', 'Gym'];
     Object.keys(skip).forEach((m, i) => { for (let w = 0; w < 10; w++) if (!skip[m].includes(w)) D.classes.push({ m, d: add(W0, w * 7 + (w * 2 + i) % 6), kind: k[(w + i) % 5] }); });
     D.classes.push({ m: 'jasmine', d: '2027-03-16', kind: 'Spin' });
   }
@@ -65,7 +65,7 @@ function demo(fn, b) {
   if (fn === 'strut_log') { if (b.p_steps !== r.steps) r.source = 'hand'; r.steps = b.p_steps; r.ticked = b.p_ticked; if (r.ticked || r.steps >= GOAL) r.settle = null; }
   if (fn === 'strut_settle') { if (b.p_how === 'pass' && D.days.filter(x => x.m === D.me && x.settle === 'pass' && x !== r).length >= CARDS) throw Error('You’ve used all three of mum’s notes. It’s £5 in the pot.'); r.settle = b.p_how; if (b.p_how) r.ticked = false; }
   if (fn === 'strut_pot_link') D.link = b.p_link;
-  return { me: D.me, potLink: D.link || null, members: [['eryn', 'Eryn'], ['jasmine', 'Jasmine'], ['claire', 'Claire']].map(([id, name]) => ({ id, name, synced: id === 'jasmine' ? new Date(2027, 2, 18, 18, 5).toISOString() : null })), days: structuredClone(D.days), classes: structuredClone(D.classes), posts: structuredClone(D.posts), reacts: structuredClone(D.reacts) };
+  return { me: D.me, potLink: D.link || null, members: [['eryn', 'Eryn'], ['jasmine', 'Jasmine'], ['claire', 'Claire'], ['becks', 'Becks']].map(([id, name]) => ({ id, name, synced: id === 'jasmine' ? new Date(2027, 2, 18, 18, 5).toISOString() : null })), days: structuredClone(D.days), classes: structuredClone(D.classes), posts: structuredClone(D.posts), reacts: structuredClone(D.reacts) };
 }
 
 /* Rules */
@@ -227,7 +227,7 @@ const classBox = d => {
 };
 const welcome = err => {
   $('#top').innerHTML = ''; $('#tabs').hidden = true;
-  app.innerHTML = `<section><h1>10K or pay<span>Every day of 2027</span></h1><div class="pals">${[['eryn', 'Eryn'], ['jasmine', 'Jasmine'], ['claire', 'Claire']].map(([m, l]) => `<div class="pal got">${pic(m)}<b>${l}</b></div>`).join('')}</div></section><section><div class="feature"><form id="login"><label for="code">Your private code</label><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-12345" required><p role="alert">${esc(err || '')}</p><button class="main" style="width:100%">Let me in</button></form></div></section>`;
+  app.innerHTML = `<section><h1>10K or pay<span>Every day of 2027</span></h1><div class="pals">${[['eryn', 'Eryn'], ['jasmine', 'Jasmine'], ['claire', 'Claire'], ['becks', 'Becks']].map(([m, l]) => `<div class="pal got">${pic(m)}<b>${l}</b></div>`).join('')}</div></section><section><div class="feature"><form id="login"><label for="code">Your private code</label><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-12345" required><p role="alert">${esc(err || '')}</p><button class="main" style="width:100%">Let me in</button></form></div></section>`;
 };
 const render = () => {
   const t = today(), y = scrollY;
@@ -270,7 +270,7 @@ document.addEventListener('click', async e => {
   else if ('settle' in x) act('strut_settle', { p_day: x.d, p_how: x.settle || null }, x.settle === 'paid' ? '£5 marked as paid' : x.settle ? 'Mum’s note handed in' : 'Undone');
   else if ('close' in x) dlg.close();
   else if (x.copy) { try { await navigator.clipboard.writeText(x.copy); toast('Copied'); } catch { toast('Press and hold the text to copy it'); } }
-  else if ('link' in x) { dlg.innerHTML = `<h2>Revolut pot link</h2><form id="linkf"><label for="pl">Paste the link from Revolut</label><input id="pl" type="url" placeholder="https://revolut.me/…" value="${esc(S.potLink)}"><button class="main">Save for all three</button></form><button class="plain" data-close>Close</button>`; dlg.showModal(); }
+  else if ('link' in x) { dlg.innerHTML = `<h2>Revolut pot link</h2><form id="linkf"><label for="pl">Paste the link from Revolut</label><input id="pl" type="url" placeholder="https://revolut.me/…" value="${esc(S.potLink)}"><button class="main">Save for everyone</button></form><button class="plain" data-close>Close</button>`; dlg.showModal(); }
   else if ('demoSync' in x) act('strut_log', { p_day: today(), p_steps: 10248, p_ticked: false }, 'In the real app this pulls in your steps');
   else if (x.as) { D.me = sel = x.as; take(demo('strut_state', {})); render(); }
   else if ('out' in x) { store.set(''); S = sel = null; tab = 'today'; welcome(); }
