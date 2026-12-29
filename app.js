@@ -1,6 +1,7 @@
 {
 const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg');
 const { url, key } = window.STRUT || {}, DEMO = !url || !key;
+const SHORTCUT = /^https:\/\/www\.icloud\.com\/shortcuts\/[a-z0-9]+$/i.test(window.STRUT?.shortcut || '') ? window.STRUT.shortcut : '';
 const GOAL = 10000, FEE = 5, CARDS = 3, START = '2027-01-01', END = '2027-12-31', W0 = '2027-01-04', KINDS = ['Yoga', 'Pilates', 'Spin', 'Run', 'Gym', 'Swim', 'Dance', 'HIIT'];
 const MONTHS = 'January February March April May June July August September October November December'.split(' ');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -112,7 +113,7 @@ const views = {
       <section><div class="feature">${stage('10K', ring(me))}<button class="round" data-day="${t}" aria-label="Change today">${ico('edit')}</button>
       <div class="num big">${s != null ? n(s) : st === 'hit' ? '10,000' : '0'}</div><p>${st === 'hit' ? r.source === 'health' && !r.ticked ? 'Straight from Apple Health' : s == null ? 'Marked done. Add your real steps' : 'Typed in by hand' : 'your steps today'}</p>
       ${linked ? '' : `<form class="mine" data-steps="${t}"><label for="mysteps">${s != null ? 'Walked more? Update your steps' : 'How many steps did you do today?'}</label><input id="mysteps" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="10,000" value="${s ?? ''}"><button class="main go">${s != null ? 'Update my steps' : 'Save my steps'}</button></form>`}
-      ${!my.synced ? '<button class="soft" data-go="you">Connect Apple Health instead</button>' : DEMO ? `<button class="${linked ? 'main go' : 'soft'}" data-demo-sync>Sync Apple Health</button>` : `<a class="btn ${linked ? 'main go' : ''}" href="shortcuts://run-shortcut?name=10K%20Sync">Sync Apple Health</a>`}</div></section>
+      ${!my.synced ? '<button class="soft" data-health>Connect Apple Health instead</button>' : DEMO ? `<button class="${linked ? 'main go' : 'soft'}" data-demo-sync>Sync Apple Health</button>` : `<a class="btn ${linked ? 'main go' : ''}" href="shortcuts://run-shortcut?name=10K%20Sync">Sync Apple Health</a>`}</div></section>
       ${u.owe.length ? `<section id="owe"><h2>${u.owe.length === 1 ? 'One day' : u.owe.length + ' days'} to sort</h2>${u.owe.slice(0, 4).map(d => sortCard(d, u)).join('')}${u.owe.length > 4 ? '<p>Sort these and the older ones will appear.</p>' : ''}</section>` : ''}
       ${classCard(t)}${banterCard()}
       <section><h2>${pre ? 'Ready to walk?' : u.streak > 1 ? `${u.streak} days in a row` : 'This year so far'}</h2>
@@ -143,19 +144,23 @@ const views = {
   },
   you() {
     const me = S.members.find(x => x.id === S.me), c = (l, v) => `<div class="copy"><span>${l}<code>${esc(v)}</code></span><button data-copy="${esc(v)}">Copy</button></div>`;
+    const auto = '<li><b>Make it automatic.</b> In Shortcuts tap <b>Automation</b>, then <b>+</b>, then <b>App</b>. Choose <b>WhatsApp</b>, <b>Is Opened</b> and <b>Run Immediately</b>, tap <b>Next</b>, then <b>10K Sync</b>. Now your steps update whenever you open WhatsApp.</li>';
     return `<section>${pic(S.me).replace('<img', '<img class="me"')}<h1>${name(S.me)}</h1>
       ${DEMO ? `<p>In the preview, you can see it as any of you:</p><div class="row">${S.members.map(x => `<button data-as="${esc(x.id)}" class="${x.id === S.me ? 'main' : ''}">${name(x.id)}</button>`).join('')}</div>` : `<p>${me.synced ? `Apple Health last synced ${esc(new Date(me.synced).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }))}` : 'Apple Health isn’t connected yet.'}</p>`}</section>
-      <section><h2>Connect Apple Health</h2><p>Your iPhone’s own Shortcuts app sends your step count here. Set it up once, about ten minutes.</p>
+      <section id="health"><h2>Connect Apple Health</h2>${SHORTCUT ? `<p>Two quick bits, about two minutes.</p>
       <ol class="steps">
-      <li>Open <b>Shortcuts</b>, tap <b>+</b> and name it exactly:${c('Name', '10K Sync')}</li>
-      <li>Add <b>Find Health Samples</b>. Set <b>Type</b> is <b>Steps</b> and <b>Start Date</b> is <b>today</b>, then <b>Group by Day</b>.</li>
-      <li>Add <b>Calculate Statistics</b> and set it to <b>Sum</b> of the Health Samples.</li>
-      <li>Add <b>Get Contents of URL</b> and paste:${c('URL', DEMO ? 'Appears here once it’s live' : url + '/rest/v1/rpc/strut_sync')}Tap the arrow to open its options. Set <b>Method</b> to <b>POST</b>.</li>
-      <li>Under <b>Headers</b>, add one:${c('Key', 'apikey')}${c('Text', DEMO ? 'Appears here once it’s live' : key)}</li>
-      <li>Under <b>Request Body</b> choose <b>JSON</b> and add three <b>Text</b> fields:${c('First key', 'p_code')}${c('Its text', DEMO ? 'Your private code' : store.get())}${c('Second key', 'p_steps')}Its text: the <b>Statistics</b> result.${c('Third key', 'p_date')}Its text: <b>Current Date</b>, with its format set to <b>ISO 8601</b>.</li>
-      <li>Press play and tap <b>Allow</b> for Health and for the website. Your steps should appear on the Today tab. Check they match the Health app. If they’re too high because you wear an Apple Watch, add a filter in step 2: <b>Source</b> is your watch.</li>
-      <li>In <b>Automation</b>, tap <b>+</b>, choose <b>App</b>, pick one you open all the time (WhatsApp, say), <b>Is Opened</b>, <b>Run Immediately</b>, then <b>10K Sync</b>. Now it updates itself every time you open that app.</li></ol>
-      <p>Your phone has to be unlocked, because Apple keeps Health data sealed when it’s locked. If a late-night walk is missed, tap the pencil on the Today tab and type your steps in.</p></section>
+      <li><b>Get the shortcut.</b> Copy your code, tap the button, then <b>Add Shortcut</b> and paste the code when it asks.${c('Your code', DEMO ? 'Your private code' : store.get())}<a class="btn main wide" style="margin-top:8px" href="${esc(SHORTCUT)}" target="_blank" rel="noopener">Add the shortcut</a></li>
+      <li><b>Try it.</b> Come back here, tap this and say <b>Allow</b> to everything it asks.<a class="btn wide" style="margin-top:8px" href="shortcuts://run-shortcut?name=10K%20Sync">Sync my steps now</a></li>
+      ${auto}</ol>` : `<p>One of you builds this once and shares it, so the others can add it in one tap.</p>
+      <ol class="steps">
+      <li>In the <b>Shortcuts</b> app tap <b>+</b>. Tap the name at the top, choose <b>Rename</b> and paste:${c('Name', '10K Sync')}</li>
+      <li>Search for and add <b>Find Health Samples</b>. Set <b>Type</b> to <b>Steps</b>, <b>Start Date</b> to <b>is today</b> and <b>Group By</b> to <b>Day</b>.</li>
+      <li>Search for and add <b>Calculate Statistics</b>. Change <b>Average</b> to <b>Sum</b>.</li>
+      <li>Search for and add <b>Get Contents of URL</b>. Paste this over the URL:${c('Link', DEMO ? 'Appears here in the real app' : `${url}/rest/v1/rpc/strut_sync?apikey=${key}`)}</li>
+      <li>Tap the small arrow on that same box. Set <b>Method</b> to <b>POST</b> and <b>Request Body</b> to <b>JSON</b>. Tap <b>Add new field</b>, then <b>Text</b>, twice:${c('Field 1: Key', 'p_code')}${c('Field 1: Text', DEMO ? 'Your private code' : store.get())}${c('Field 2: Key', 'p_steps')}For field 2’s Text, tap the box and pick <b>Statistics</b> above the keyboard.</li>
+      <li>Press <b>play</b> and tap <b>Allow</b> for everything. Your steps should appear on the Today tab.</li>
+      ${auto}</ol>`}
+      <p>Check the number matches your Health app. Your phone has to be unlocked to sync, so if a late walk is missed, tap the pencil on the Today tab and type your steps in.</p></section>
       <section><h2>Put it on your Home Screen</h2><p>In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. Open it from there and enter your code once.</p></section>
       <section><h2>The rules</h2><p>10,000 steps, every day, 1 January to 31 December 2027. Miss a day and add £${FEE} to the pot, or use one of your ${CARDS} “${NOTE}” cards. When they’re gone, they’re gone.</p><p>Plus one exercise class a week, any kind, Monday to Sunday.</p>
       ${DEMO ? '' : '<button class="plain" data-out>Sign out on this phone</button>'}</section>`;
@@ -256,6 +261,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === dlg) dlg.close(); return; }
   const x = b.dataset;
   if ('go' in x) { tab = x.go; sel = x.m || S.me; month = null; render(); scrollTo(0, 0); }
+  else if ('health' in x) { tab = 'you'; sel = S.me; render(); $('#health').scrollIntoView(); }
   else if ('bell' in x) { tab = 'today'; sel = S.me; render(); const w = $('#owe'); w ? w.scrollIntoView({ behavior: 'smooth' }) : toast('Nothing to sort. All up to date.'); }
   else if (x.sel) { sel = x.sel; render(); }
   else if (x.mon) { month += +x.mon; render(); }
