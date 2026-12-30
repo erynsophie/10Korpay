@@ -94,7 +94,7 @@ const wstat = (m, w) => did(m, w).length ? 'got' : w === monday(today()) ? 'now'
 const short = s => at(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const mineList = cs => cs.map(c => `<div class="did"><span><b>${esc(c.kind)}</b> ${short(c.d)}</span><button data-drop="${esc(c.kind)}" data-d="${c.d}" aria-label="Remove ${esc(c.kind)}, ${short(c.d)}">Remove</button></div>`).join('');
 const name = m => esc(S.members.find(x => x.id === m)?.name);
-const pic = m => `<img src="${esc(m)}.jpg?v=2" alt="">`;
+const pic = m => `<img src="${esc(m)}.jpg?v=3" alt="">`;
 const note = '<svg aria-hidden="true"><use href="#note"/></svg>', ico = k => `<svg aria-hidden="true"><use href="#i-${k}"/></svg>`, stage = (word, inner) => `<div class="stage"><span class="ghost" aria-hidden="true">${word}</span>${inner}</div>`, NOTE = 'My mum wrote me a note for today';
 
 /* Views */
